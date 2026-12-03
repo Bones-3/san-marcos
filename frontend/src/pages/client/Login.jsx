@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Alert from 'react-bootstrap/Alert';
 import Card from 'react-bootstrap/Card';
 import Container from 'react-bootstrap/Container';
@@ -16,6 +16,7 @@ export default function Login() {
   const [usuario, setUsuario] = useState(null);
   const [errorServidor, setErrorServidor] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const navigate = useNavigate();
 
   const actualizar = (campo, valor) => setValores((v) => ({ ...v, [campo]: valor }));
 
@@ -31,6 +32,7 @@ export default function Login() {
     try {
       const respuesta = await iniciarSesion(valores.correo.trim(), valores.clave);
       guardarSesionAdmin(respuesta);
+      navigate('/productos');
       setUsuario(respuesta.usuario ?? {});
       setValores(INICIAL);
     } catch (err) {
