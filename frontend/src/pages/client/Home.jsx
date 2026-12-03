@@ -3,11 +3,15 @@ import Card from 'react-bootstrap/Card';
 import Col from 'react-bootstrap/Col';
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
+import Alert from 'react-bootstrap/Alert';
 import GrillaProductos from '../../components/client/GrillaProductos';
-import { obtenerProductos } from '../../data/productos';
+import EstadoCarga from '../../components/common/EstadoCarga';
+import { listarProductos } from '../../util/api';
+import { useCargaApi } from '../../util/useCargaApi';
 
 export default function Home() {
-  const productos = obtenerProductos();
+  const { datos, cargando, error, recargar } = useCargaApi(listarProductos);
+  const productos = datos ?? [];
 
   return (
     <>
@@ -52,7 +56,11 @@ export default function Home() {
               Una selección de lo más pedido por dueños de perros y gatos.
             </p>
           </div>
-          <GrillaProductos productos={productos} limite={4} />
+          <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} texto="Cargando productos..." />
+          {!cargando && !error && productos.length === 0 && (
+            <Alert variant="info">Aún no hay productos disponibles.</Alert>
+          )}
+          {!cargando && !error && <GrillaProductos productos={productos} limite={4} />}
           <div className="text-center mt-4">
             <Link to="/productos" className="btn btn-outline-primary">
               Ver todo el catálogo

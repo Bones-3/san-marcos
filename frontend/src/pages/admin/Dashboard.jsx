@@ -1,32 +1,52 @@
 import { Link } from 'react-router-dom';
 import { Row, Col, Table, Badge } from 'react-bootstrap';
-import { obtenerProductos } from '../../data/productos';
-import { obtenerUsuarios } from '../../util/usuarios';
-import { obtenerOrdenes } from '../../util/ordenes';
+import EstadoCarga from '../../components/common/EstadoCarga';
+import { contarUsuarios, listarProductos, obtenerResumenDashboard } from '../../util/api';
+import { useCargaApi } from '../../util/useCargaApi';
+
+const cargarDashboard = async () => {
+  const [resumen, usuarios, productos] = await Promise.all([
+    obtenerResumenDashboard(),
+    contarUsuarios(),
+    listarProductos(),
+  ]);
+  return { resumen, usuarios, productos };
+};
 
 export default function Dashboard() {
-  const productos = obtenerProductos();
-  const usuarios = obtenerUsuarios();
-  const ordenes = obtenerOrdenes();
+  const { datos, cargando, error, recargar } = useCargaApi(cargarDashboard);
 
+  const encabezado = (
+    <div className="admin-page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p>Resumen de inventario, usuarios y reposiciones.</p>
+      </div>
+    </div>
+  );
+
+  if (cargando || error) {
+    return (
+      <div>
+        {encabezado}
+        <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} />
+      </div>
+    );
+  }
+
+  const { resumen, usuarios, productos } = datos;
   const stockCritico = productos.filter((p) => p.stock <= p.stockCritico);
-  const pendientes = ordenes.filter((o) => o.estado === 'Pendiente');
 
   const tarjetas = [
-    { titulo: 'Productos', valor: productos.length, link: '/admin/inventario', tono: '' },
-    { titulo: 'Usuarios', valor: usuarios.length, link: '/admin/usuarios', tono: 'admin-kpi--info' },
-    { titulo: 'Stock crítico', valor: stockCritico.length, link: '/admin/inventario', tono: 'admin-kpi--danger' },
-    { titulo: 'Órdenes pendientes', valor: pendientes.length, link: '/admin/ordenes', tono: 'admin-kpi--warn' },
+    { titulo: 'Productos', valor: resumen.productos, link: '/admin/inventario', tono: '' },
+    { titulo: 'Usuarios', valor: usuarios, link: '/admin/usuarios', tono: 'admin-kpi--info' },
+    { titulo: 'Stock crítico', valor: resumen.stockCritico, link: '/admin/inventario', tono: 'admin-kpi--danger' },
+    { titulo: 'Órdenes pendientes', valor: resumen.ordenesPendientes, link: '/admin/ordenes', tono: 'admin-kpi--warn' },
   ];
 
   return (
     <div>
-      <div className="admin-page-header">
-        <div>
-          <h1>Dashboard</h1>
-          <p>Resumen de inventario, usuarios y reposiciones.</p>
-        </div>
-      </div>
+      {encabezado}
 
       <Row xs={1} md={2} lg={4} className="g-3 mb-4">
         {tarjetas.map((t) => (

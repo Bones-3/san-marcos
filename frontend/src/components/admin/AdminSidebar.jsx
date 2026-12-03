@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { cerrarSesionAdmin } from "../../util/auth";
+import { cerrarSesionAdmin, obtenerSesionAdmin, puedeVerRuta } from "../../util/auth";
 import AdminAvatar from "../../assets/logo/person.svg";
 import ReportesIcon from "../../assets/logo/graph-up.svg";
 import UsuariosIcon from "../../assets/logo/people.svg";
@@ -7,6 +7,8 @@ import CategoriasIcon from "../../assets/logo/list-ul.svg";
 import ProductosIcon from "../../assets/logo/basket3.svg";
 import OrdenesIcon from "../../assets/logo/clipboard2.svg";
 import DashboardIcon from "../../assets/logo/house.svg";
+
+const ETIQUETA_ROL = { ADMIN: "Administrador", VENDEDOR: "Vendedor" };
 
 const NAV_ITEMS = [
   { to: "/admin", end: true, label: "Dashboard", icon: DashboardIcon },
@@ -19,6 +21,12 @@ const NAV_ITEMS = [
 
 export const AdminSidebar = () => {
     const navigate = useNavigate();
+    const sesion = obtenerSesionAdmin();
+    const nombre = [sesion?.usuario?.nombre, sesion?.usuario?.apellidos].filter(Boolean).join(" ") || sesion?.usuario?.correo || "Admin User";
+    const rol = ETIQUETA_ROL[sesion?.rol] ?? "Administrador";
+    // El VENDEDOR solo ve Inventario y Órdenes.
+    const itemsVisibles = NAV_ITEMS.filter((item) => puedeVerRuta(sesion?.rol, item.to));
+    const inicio = itemsVisibles[0]?.to ?? "/admin";
 
     const handleLogout = () => {
         cerrarSesionAdmin();
@@ -28,7 +36,7 @@ export const AdminSidebar = () => {
     return (
         <aside className="admin-sidebar d-flex flex-column flex-shrink-0">
             <NavLink
-                to="/admin"
+                to={inicio}
                 className="admin-sidebar__brand d-flex align-items-center text-decoration-none"
             >
                 <span className="admin-sidebar__mark" aria-hidden="true">SM</span>
@@ -41,7 +49,7 @@ export const AdminSidebar = () => {
             <hr className="admin-sidebar__divider" />
 
             <ul className="nav nav-pills flex-column mb-auto">
-                {NAV_ITEMS.map((item) => (
+                {itemsVisibles.map((item) => (
                     <li className="nav-item mb-1" key={item.to}>
                         <NavLink
                             to={item.to}
@@ -63,8 +71,8 @@ export const AdminSidebar = () => {
                         <img src={AdminAvatar} alt="" />
                     </span>
                     <div className="d-flex flex-column">
-                        <small className="fw-semibold">Admin User</small>
-                        <span className="admin-sidebar__role">Administrador</span>
+                        <small className="fw-semibold">{nombre}</small>
+                        <span className="admin-sidebar__role">{rol}</span>
                     </div>
                 </div>
 

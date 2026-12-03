@@ -5,21 +5,39 @@ import Card from 'react-bootstrap/Card';
 import Container from 'react-bootstrap/Container';
 import Campo from '../../components/client/Campo';
 import { validarLogin } from '../../util/validaciones';
+import { iniciarSesion } from '../../util/api';
+import { guardarSesionAdmin } from '../../util/auth';
 
 const INICIAL = { correo: '', clave: '' };
 
 export default function Login() {
   const [valores, setValores] = useState(INICIAL);
   const [errores, setErrores] = useState({});
-  const [ok, setOk] = useState(false);
+  const [usuario, setUsuario] = useState(null);
+  const [errorServidor, setErrorServidor] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   const actualizar = (campo, valor) => setValores((v) => ({ ...v, [campo]: valor }));
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
+    setUsuario(null);
+    setErrorServidor('');
     const errs = validarLogin(valores);
     setErrores(errs);
-    setOk(Object.keys(errs).length === 0);
+    if (Object.keys(errs).length > 0) return;
+
+    setEnviando(true);
+    try {
+      const respuesta = await iniciarSesion(valores.correo.trim(), valores.clave);
+      guardarSesionAdmin(respuesta);
+      setUsuario(respuesta.usuario ?? {});
+      setValores(INICIAL);
+    } catch (err) {
+      setErrorServidor(err.status === 401 ? 'Correo o contraseña incorrectos.' : err.message);
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -36,13 +54,20 @@ export default function Login() {
               <input type="password" id="clave" maxLength="10" placeholder="Entre 4 y 10 caracteres"
                 value={valores.clave} onChange={(e) => actualizar('clave', e.target.value)} />
             </Campo>
-            <button type="submit" className="btn btn-primary w-100">Ingresar</button>
+            <button type="submit" className="btn btn-primary w-100" disabled={enviando}>
+              {enviando ? 'Ingresando...' : 'Ingresar'}
+            </button>
             <p className="text-center mt-3 mb-0">
               ¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link>
             </p>
-            {ok && (
+            {errorServidor && (
+              <Alert variant="danger" className="mt-3 mb-0">
+                {errorServidor}
+              </Alert>
+            )}
+            {usuario && (
               <Alert variant="success" className="mt-3 mb-0">
-                Inicio de sesión validado (demo, sin backend aún).
+                Sesión iniciada{usuario.nombre ? `. ¡Hola, ${usuario.nombre}!` : '.'}
               </Alert>
             )}
           </form>

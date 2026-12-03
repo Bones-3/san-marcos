@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Alert from 'react-bootstrap/Alert';
 import Card from 'react-bootstrap/Card';
 import Container from 'react-bootstrap/Container';
 import Campo from '../../components/client/Campo';
 import SelectRegionComuna from '../../components/client/SelectRegionComuna';
 import { validarRegistroUsuario } from '../../util/validaciones';
-import { obtenerUsuarios, guardarUsuarios } from '../../util/usuarios';
+import { registrarUsuario } from '../../util/api';
 
 const INICIAL = {
   run: '',
@@ -23,44 +24,40 @@ export default function Registro() {
   const [valores, setValores] = useState(INICIAL);
   const [errores, setErrores] = useState({});
   const [ok, setOk] = useState(false);
+  const [errorServidor, setErrorServidor] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   const actualizar = (campo, valor) => setValores((v) => ({ ...v, [campo]: valor }));
 
-  function enviar(e) {
+  async function enviar(e) {
     e.preventDefault();
+    setOk(false);
+    setErrorServidor('');
     const errs = validarRegistroUsuario(valores, false);
-    const usuarios = obtenerUsuarios();
-    const run = valores.run.trim().toUpperCase();
-    const correo = valores.correo.trim().toLowerCase();
-
-    if (!errs.run && usuarios.some((u) => u.run === run)) {
-      errs.run = 'Este RUN ya está registrado.';
-    }
-    if (!errs.correo && usuarios.some((u) => u.correo.toLowerCase() === correo)) {
-      errs.correo = 'Este correo ya está registrado.';
-    }
-
     setErrores(errs);
-    if (Object.keys(errs).length > 0) {
-      setOk(false);
-      return;
-    }
+    if (Object.keys(errs).length > 0) return;
 
-    // La contraseña no se guarda: la autenticación real llegará con el backend.
-    usuarios.push({
-      run,
-      nombre: valores.nombre.trim(),
-      apellidos: valores.apellidos.trim(),
-      correo,
-      fechaNacimiento: valores.fechaNacimiento,
-      tipoUsuario: 'Cliente',
-      region: valores.region,
-      comuna: valores.comuna,
-      direccion: valores.direccion.trim(),
-    });
-    guardarUsuarios(usuarios);
-    setValores(INICIAL);
-    setOk(true);
+    setEnviando(true);
+    try {
+      await registrarUsuario({
+        run: valores.run.trim().toUpperCase(),
+        nombre: valores.nombre.trim(),
+        apellidos: valores.apellidos.trim(),
+        correo: valores.correo.trim().toLowerCase(),
+        clave: valores.clave,
+        fechaNacimiento: valores.fechaNacimiento || null,
+        region: valores.region,
+        comuna: valores.comuna,
+        direccion: valores.direccion.trim(),
+      });
+      setValores(INICIAL);
+      setOk(true);
+    } catch (err) {
+      // Ej.: 409 "El RUN o correo ya está registrado".
+      setErrorServidor(err.message);
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -99,8 +96,15 @@ export default function Registro() {
                 onChange={(e) => actualizar('direccion', e.target.value)} />
             </Campo>
             <div className="col-12">
-              <button type="submit" className="btn btn-primary w-100">Crear cuenta</button>
-              {ok && <Alert variant="success" className="mt-3 mb-0">Cuenta creada correctamente.</Alert>}
+              <button type="submit" className="btn btn-primary w-100" disabled={enviando}>
+                {enviando ? 'Creando cuenta...' : 'Crear cuenta'}
+              </button>
+              {errorServidor && <Alert variant="danger" className="mt-3 mb-0">{errorServidor}</Alert>}
+              {ok && (
+                <Alert variant="success" className="mt-3 mb-0">
+                  Cuenta creada correctamente. Ya puedes <Link to="/login">iniciar sesión</Link>.
+                </Alert>
+              )}
             </div>
           </form>
         </Card.Body>

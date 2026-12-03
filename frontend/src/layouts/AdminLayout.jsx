@@ -1,7 +1,15 @@
-import { Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AdminSidebar } from '../components/admin/AdminSidebar';
+import { obtenerRol, puedeVerRuta } from '../util/auth';
 
 export const AdminLayout = () => {
+  const { pathname } = useLocation();
+
+  // Un VENDEDOR que entra por URL a Dashboard, Categorías, Usuarios o Reportes va a Inventario.
+  if (!puedeVerRuta(obtenerRol(), pathname.replace(/\/+$/, ''))) {
+    return <Navigate to="/admin/inventario" replace />;
+  }
+
   return (
     <div className="admin-shell">
       <AdminSidebar />

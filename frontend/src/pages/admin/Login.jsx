@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { estaAutenticado, guardarSesionAdmin } from '../../util/auth';
+import { estaAutenticado, guardarSesionAdmin, rolDeRespuesta, tienePermisoPanel } from '../../util/auth';
+import { iniciarSesion } from '../../util/api';
 import '../../styles/admin-theme.css';
-
-const ADMIN_CREDENTIALS = {
-  email: 'admin@veterinaria.com',
-  password: 'admin123',
-};
 
 export default function Login() {
   const navigate = useNavigate();
@@ -23,23 +19,24 @@ export default function Login() {
     }
   }, [navigate, destino]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setCargando(true);
 
-    const esValido =
-      email.trim().toLowerCase() === ADMIN_CREDENTIALS.email &&
-      password === ADMIN_CREDENTIALS.password;
-
-    if (!esValido) {
+    try {
+      const respuesta = await iniciarSesion(email.trim(), password);
+      if (!tienePermisoPanel(rolDeRespuesta(respuesta))) {
+        setError('No tienes permisos de administrador');
+        return;
+      }
+      guardarSesionAdmin(respuesta);
+      navigate(destino, { replace: true });
+    } catch (err) {
+      setError(err.status === 401 ? 'Usuario o contraseña incorrectos.' : err.message);
+    } finally {
       setCargando(false);
-      setError('Usuario o contraseña incorrectos.');
-      return;
     }
-
-    guardarSesionAdmin(ADMIN_CREDENTIALS.email);
-    navigate(destino, { replace: true });
   };
 
   return (
@@ -93,11 +90,12 @@ export default function Login() {
           disabled={cargando}
         >
           <i className="bi bi-box-arrow-in-right me-2"></i>
-          Iniciar sesión
+          {cargando ? 'Ingresando...' : 'Iniciar sesión'}
         </button>
 
         <p className="admin-login__hint">
-          Acceso de prueba: <code>admin@veterinaria.com</code> / <code>admin123</code>
+          Ingresa con una cuenta ADMIN o VENDEDOR. En local, el administrador es el definido
+          en <code>ADMIN_EMAIL</code> / <code>ADMIN_PASSWORD</code> del <code>.env</code> del backend.
         </p>
       </form>
     </div>

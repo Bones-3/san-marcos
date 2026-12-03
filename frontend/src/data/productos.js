@@ -1,4 +1,7 @@
-// localStorage.removeItem('vsm_productos'); location.reload(); F12
+// Copia local del catálogo para el carrito (que sigue en localStorage).
+// La fuente real es GET /productos: src/util/api.js la actualiza con guardarProductos()
+// cada vez que lee el catálogo. PRODUCTOS_INICIALES solo se usa si aún no hay copia
+// (y en los tests del carrito).
 
 export const PRODUCTOS_INICIALES = [
   { id: 1, codigo: "ALM-001", nombre: "Alimento seco Adulto 12kg", categoria: "Alimento", precio: 42990, stock: 18, stockCritico: 4, descripcion: "Alimento balanceado para perros adultos, todas las razas.", imagen: "../assets/img/bravery_lamb.webp" },

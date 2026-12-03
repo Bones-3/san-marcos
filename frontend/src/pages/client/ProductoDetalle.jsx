@@ -1,23 +1,42 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Col from 'react-bootstrap/Col';
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
-import { obtenerProductos } from '../../data/productos';
+import EstadoCarga from '../../components/common/EstadoCarga';
+import { ApiError, obtenerProducto } from '../../util/api';
 import { formatoCLP } from '../../util/formato';
 import { agregarAlCarrito } from '../../util/carrito';
 import { urlImagen } from '../../util/imagenes';
+import { useCargaApi } from '../../util/useCargaApi';
 
 export default function ProductoDetalle() {
   const { id } = useParams();
-  const producto = obtenerProductos().find((p) => p.id === Number(id));
+  // La key reinicia el estado (cantidad, carga) al navegar a otro producto.
+  return <DetalleProducto key={id} id={id} />;
+}
+
+function DetalleProducto({ id }) {
+  const cargar = useCallback(
+    () => (/^\d+$/.test(id) ? obtenerProducto(id) : Promise.reject(new ApiError('Producto no encontrado', 404))),
+    [id]
+  );
+  const { datos: producto, cargando, error, status, recargar } = useCargaApi(cargar);
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  if (cargando || (error && status !== 404)) {
+    return (
+      <Container className="py-5">
+        <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} texto="Cargando producto..." />
+      </Container>
+    );
+  }
 
   if (!producto) {
     return (
