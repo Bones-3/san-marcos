@@ -16,11 +16,24 @@ npm run lint
 npm run test:run
 ```
 
-## Acceso demo al panel
+## Backend
+
+El frontend consume la API del proyecto `backend-san-marcos` a través del gateway.
+La URL base se configura con `VITE_API_URL` (ver `frontend/.env.example`):
+
+```bash
+cp .env.example .env   # VITE_API_URL=http://localhost:8080/api/v1
+```
+
+Si no se define, se usa `http://localhost:8080/api/v1`. Las variables `VITE_*` se leen
+al compilar: para desplegar, defínela antes de `npm run build`.
+
+## Acceso al panel
 
 - URL: `/login-admin`
-- Correo: `admin@veterinaria.com`
-- Contraseña: `admin123`
+- Requiere una cuenta con rol `ADMIN` o `VENDEDOR`. En local, el administrador es el
+  definido en `ADMIN_EMAIL` / `ADMIN_PASSWORD` del `.env` del backend.
+- Vendedor de prueba (migración Flyway del backend): `vendedor@veterinaria.com` / `vendedor123`.
+  Solo ve Inventario y Órdenes, en modo lectura.
 
-> Demo sin backend: la sesión, usuarios, productos y carrito se guardan en `localStorage`.
-> Las credenciales son de prueba y no deben usarse en producción.
+> El carrito sigue guardándose en `localStorage`; productos, usuarios, órdenes y la sesión (JWT) vienen del backend.
