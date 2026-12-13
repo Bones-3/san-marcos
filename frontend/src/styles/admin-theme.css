@@ -408,7 +408,8 @@
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
   box-shadow: var(--admin-shadow);
-  overflow: hidden;
+  /* En pantallas chicas la tabla se desplaza hacia el lado en vez de recortarse. */
+  overflow-x: auto;
 }
 
 .admin-search {
@@ -526,12 +527,64 @@
 }
 
 @media (max-width: 640px) {
+  /* El sidebar pasa arriba del contenido y el menú queda en una fila desplazable. */
+  .admin-shell {
+    flex-direction: column;
+  }
+
   .admin-sidebar {
-    flex-basis: 220px;
-    width: 220px;
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: auto;
+    padding: 0.75rem 1rem;
+    gap: 0.75rem;
+  }
+
+  .admin-sidebar__divider {
+    display: none;
+  }
+
+  .admin-sidebar .nav {
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.35rem;
+    margin-bottom: 0 !important;
+    padding-bottom: 0.25rem;
+  }
+
+  .admin-sidebar .nav-item {
+    margin-bottom: 0 !important;
+    flex: 0 0 auto;
+  }
+
+  .admin-nav-link {
+    white-space: nowrap;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .admin-sidebar__user {
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .admin-logout-btn {
+    width: auto !important;
+    padding: 0.35rem 0.75rem !important;
+  }
+
+  .admin-topbar {
+    padding: 0.75rem 1.1rem;
   }
 
   .admin-content {
     padding: 1.1rem;
+  }
+
+  .admin-page-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
   }
 }

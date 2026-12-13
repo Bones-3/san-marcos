@@ -40,7 +40,7 @@ export default function Carrito() {
           <thead>
             <tr>
               <th>Producto</th>
-              <th className="text-end">Precio</th>
+              <th className="text-end d-none d-sm-table-cell">Precio</th>
               <th style={{ width: 120 }}>Cantidad</th>
               <th className="text-end">Subtotal</th>
               <th><span className="visually-hidden">Quitar</span></th>
@@ -54,7 +54,7 @@ export default function Carrito() {
                     {producto.nombre}
                   </Link>
                 </td>
-                <td className="text-end">
+                <td className="text-end d-none d-sm-table-cell">
                   {tieneOferta(producto) && (
                     <del className="text-body-secondary small d-block">{formatoCLP(producto.precio)}</del>
                   )}
@@ -76,8 +76,15 @@ export default function Carrito() {
                 </td>
                 <td className="text-end">{formatoCLP(precioVenta(producto) * cantidad)}</td>
                 <td className="text-end">
-                  <Button variant="outline-danger" size="sm" onClick={() => quitarDelCarrito(id)}>
-                    Quitar
+                  <Button
+                    variant="outline-danger"
+                    size="sm"
+                    onClick={() => quitarDelCarrito(id)}
+                    aria-label={`Quitar ${producto.nombre} del carrito`}
+                    title="Quitar"
+                  >
+                    <span className="d-none d-sm-inline">Quitar</span>
+                    <span className="d-sm-none" aria-hidden="true">✕</span>
                   </Button>
                 </td>
               </tr>
@@ -85,7 +92,8 @@ export default function Carrito() {
           </tbody>
           <tfoot>
             <tr>
-              <th colSpan={3} className="text-end">Total</th>
+              <th colSpan={3} className="text-end d-none d-sm-table-cell">Total</th>
+              <th colSpan={2} className="text-end d-sm-none">Total</th>
               <th className="text-end">{formatoCLP(total)}</th>
               <th></th>
             </tr>

@@ -11,7 +11,7 @@ export default function SelectRegionComuna({ valores, errores, actualizar }) {
 
   return (
     <>
-      <Campo htmlFor="region" label="Región" error={errores.region} className="col-md-6">
+      <Campo htmlFor="region" label="Región" error={errores.region} className="col-md-6 mb-3">
         <select
           id="region"
           value={valores.region}
@@ -25,7 +25,7 @@ export default function SelectRegionComuna({ valores, errores, actualizar }) {
           ))}
         </select>
       </Campo>
-      <Campo htmlFor="comuna" label="Comuna" error={errores.comuna} className="col-md-6">
+      <Campo htmlFor="comuna" label="Comuna" error={errores.comuna} className="col-md-6 mb-3">
         <select
           id="comuna"
           value={valores.comuna}
