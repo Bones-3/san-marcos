@@ -14,14 +14,14 @@ import { useCargaApi } from '../../util/useCargaApi';
 
 const COLOR_ESTADO = { Pendiente: 'warning', Recibida: 'success', Cancelada: 'secondary' };
 
-const cargarOrdenes = async () => {
+const cargarReposiciones = async () => {
   const [ordenes, productos] = await Promise.all([listarReposiciones(), listarProductos()]);
   return { ordenes, productos };
 };
 
-export default function Ordenes() {
-  const { datos, cargando, error: errorCarga, recargar, setDatos } = useCargaApi(cargarOrdenes);
-  // VENDEDOR: solo lectura (lista y detalle).
+export default function Reposiciones() {
+  const { datos, cargando, error: errorCarga, recargar, setDatos } = useCargaApi(cargarReposiciones);
+  // La ruta es solo para ADMIN; se mantiene el control por si se vuelve a abrir al VENDEDOR.
   const puedeEditar = esAdmin();
   const [detalle, setDetalle] = useState(null);
   const [productoId, setProductoId] = useState('');

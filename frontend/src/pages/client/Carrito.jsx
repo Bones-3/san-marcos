@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Container from 'react-bootstrap/Container';
@@ -11,14 +11,15 @@ import {
   vaciarCarrito,
   suscribirCarrito,
 } from '../../util/carrito';
-import { formatoCLP } from '../../util/formato';
+import { formatoCLP, precioVenta, tieneOferta } from '../../util/formato';
 
 export default function Carrito() {
   const [lineas, setLineas] = useState(obtenerLineasCarrito);
+  const navigate = useNavigate();
 
   useEffect(() => suscribirCarrito(() => setLineas(obtenerLineasCarrito())), []);
 
-  const total = lineas.reduce((t, l) => t + l.producto.precio * l.cantidad, 0);
+  const total = lineas.reduce((t, l) => t + precioVenta(l.producto) * l.cantidad, 0);
 
   if (lineas.length === 0) {
     return (
@@ -53,7 +54,14 @@ export default function Carrito() {
                     {producto.nombre}
                   </Link>
                 </td>
-                <td className="text-end">{formatoCLP(producto.precio)}</td>
+                <td className="text-end">
+                  {tieneOferta(producto) && (
+                    <del className="text-body-secondary small d-block">{formatoCLP(producto.precio)}</del>
+                  )}
+                  <span className={tieneOferta(producto) ? 'text-danger fw-semibold' : undefined}>
+                    {formatoCLP(precioVenta(producto))}
+                  </span>
+                </td>
                 <td>
                   <input
                     type="number"
@@ -66,7 +74,7 @@ export default function Carrito() {
                     onChange={(e) => cambiarCantidad(id, Number(e.target.value) || 1, producto.stock)}
                   />
                 </td>
-                <td className="text-end">{formatoCLP(producto.precio * cantidad)}</td>
+                <td className="text-end">{formatoCLP(precioVenta(producto) * cantidad)}</td>
                 <td className="text-end">
                   <Button variant="outline-danger" size="sm" onClick={() => quitarDelCarrito(id)}>
                     Quitar
@@ -84,10 +92,10 @@ export default function Carrito() {
           </tfoot>
         </Table>
       </div>
-      <div className="d-flex justify-content-between">
+      <div className="d-flex flex-column flex-sm-row justify-content-between gap-2">
         <Button variant="outline-secondary" onClick={vaciarCarrito}>Vaciar carrito</Button>
-        <Button variant="primary" disabled title="El pago estará disponible en una próxima entrega">
-          Continuar con el pago
+        <Button variant="primary" onClick={() => navigate('/checkout')}>
+          Ir a pagar
         </Button>
       </div>
     </Container>

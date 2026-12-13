@@ -1,9 +1,10 @@
-import { cerrarSesionAdmin, obtenerToken } from './auth';
+import { actualizarTokens, cerrarSesionAdmin, obtenerRefreshToken, obtenerToken } from './auth';
 import { guardarProductos, obtenerProductos } from '../data/productos';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/+$/, '');
 
 const RUTA_LOGIN_ADMIN = '/login-admin';
+const RUTA_LOGIN_CLIENTE = '/login';
 
 const MENSAJES_POR_ESTADO = {
   400: 'La solicitud no es válida.',
@@ -34,13 +35,52 @@ async function leerCuerpo(respuesta) {
   }
 }
 
+/** Renovación en curso: si varias peticiones reciben 401 a la vez, comparten un solo refresh. */
+let renovacionEnCurso = null;
+
+/**
+ * Pide un token nuevo con el refresh token guardado. Devuelve true si se renovó.
+ * Usa fetch directo (no apiFetch) para no entrar en un ciclo de 401.
+ */
+export function renovarToken() {
+  const refreshToken = obtenerRefreshToken();
+  if (!refreshToken) return Promise.resolve(false);
+
+  renovacionEnCurso ??= (async () => {
+    try {
+      const respuesta = await fetch(`${API_URL}/usuario/auth/refresh`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!respuesta.ok) return false;
+      const datos = await leerCuerpo(respuesta);
+      if (!datos?.token) return false;
+      actualizarTokens(datos);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      renovacionEnCurso = null;
+    }
+  })();
+  return renovacionEnCurso;
+}
+
 /**
  * Llamada base a la API.
  * - auth: agrega "Authorization: Bearer <token>" si hay sesión.
- * - redirigirSi401: ante un 401 cierra la sesión y redirige a /login-admin
- *   (se desactiva en el login, donde 401 significa credenciales incorrectas).
+ * - Si una petición autenticada responde 401, intenta UNA vez renovar el token con el refresh
+ *   token y repite la petición original.
+ * - redirigirSi401: si no se pudo renovar, cierra la sesión y redirige al login: /login-admin desde el
+ *   panel y /login desde la tienda (se desactiva en el login, donde 401 significa credenciales incorrectas).
  */
-export async function apiFetch(ruta, { method = 'GET', body, auth = true, redirigirSi401 = true } = {}) {
+export function apiFetch(ruta, opciones = {}) {
+  return ejecutar(ruta, opciones, false);
+}
+
+async function ejecutar(ruta, opciones, esReintento) {
+  const { method = 'GET', body, auth = true, redirigirSi401 = true } = opciones;
   const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
   const token = auth ? obtenerToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -59,9 +99,15 @@ export async function apiFetch(ruta, { method = 'GET', body, auth = true, rediri
   const datos = await leerCuerpo(respuesta);
   if (respuesta.ok) return datos;
 
+  if (respuesta.status === 401 && token && !esReintento && (await renovarToken())) {
+    return ejecutar(ruta, opciones, true);
+  }
+
   if (respuesta.status === 401 && redirigirSi401) {
     cerrarSesionAdmin();
-    if (window.location.pathname !== RUTA_LOGIN_ADMIN) window.location.assign(RUTA_LOGIN_ADMIN);
+    const { pathname } = window.location;
+    const login = pathname.startsWith('/admin') ? RUTA_LOGIN_ADMIN : RUTA_LOGIN_CLIENTE;
+    if (pathname !== RUTA_LOGIN_ADMIN && pathname !== RUTA_LOGIN_CLIENTE) window.location.assign(login);
   }
 
   const mensajeBackend = datos && typeof datos === 'object' ? datos.message : null;
@@ -156,6 +202,21 @@ export const crearReposicion = (productoId, cantidad) =>
 export const recibirReposicion = (id) => apiFetch(`/reposiciones/${id}/recibir`, { method: 'PATCH' });
 
 export const cancelarReposicion = (id) => apiFetch(`/reposiciones/${id}/cancelar`, { method: 'PATCH' });
+
+/* ---------- Órdenes de venta ---------- */
+
+/** items: [{ productoId, cantidad }]; envio: { nombreCliente, region, comuna, direccion }. */
+export const crearOrdenVenta = (items, envio) =>
+  apiFetch('/ordenes-venta', { method: 'POST', body: { items, ...envio } });
+
+export const listarMisOrdenes = async () => (await apiFetch('/ordenes-venta/mias')) ?? [];
+
+/** ADMIN y VENDEDOR. */
+export const listarOrdenesVenta = async () => (await apiFetch('/ordenes-venta')) ?? [];
+
+/** Historial de compras de un usuario (ADMIN). */
+export const listarOrdenesUsuario = async (usuarioId) =>
+  (await apiFetch(`/ordenes-venta/usuario/${encodeURIComponent(usuarioId)}`)) ?? [];
 
 /* ---------- Reportes ---------- */
 

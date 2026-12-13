@@ -11,11 +11,19 @@ import ProductoDetalle from './pages/client/ProductoDetalle.jsx';
 import Carrito from './pages/client/Carrito.jsx';
 import BlogDetalle from './pages/client/BlogDetalle.jsx';
 import Login from './pages/client/Login.jsx';
+import CategoriasTienda from './pages/client/CategoriasTienda.jsx';
+import Ofertas from './pages/client/Ofertas.jsx';
+import Checkout from './pages/client/Checkout.jsx';
+import CompraExitosa from './pages/client/CompraExitosa.jsx';
+import CompraFallida from './pages/client/CompraFallida.jsx';
+import Perfil from './pages/client/Perfil.jsx';
+import { RutaCliente } from './components/auth/RutaCliente.jsx';
 
 /* imports Admin */
 import { AdminLayout } from './layouts/AdminLayout.jsx';
 import Dashboard from './pages/admin/Dashboard.jsx';
-import Ordenes from './pages/admin/Ordenes.jsx';
+import Reposiciones from './pages/admin/Reposiciones.jsx';
+import OrdenesVenta from './pages/admin/OrdenesVenta.jsx';
 import Inventario from './pages/admin/Inventario.jsx';
 import Categorias from './pages/admin/Categorias.jsx';
 import Usuarios from './pages/admin/Usuarios.jsx';
@@ -39,6 +47,16 @@ function App() {
           <Route path = "/carrito" element = {<Carrito />}/>
           <Route path = "productos/:id" element = {<ProductoDetalle />}/>
           <Route path = "blog/:id" element = {<BlogDetalle />}/>
+          <Route path = "/categorias" element = {<CategoriasTienda />}/>
+          <Route path = "/categorias/:id" element = {<CategoriasTienda />}/>
+          <Route path = "/ofertas" element = {<Ofertas />}/>
+          <Route path = "/compra-fallida" element = {<CompraFallida />}/>
+          {/* Requieren sesión: sin ella van a /login y luego vuelven */}
+          <Route element = {<RutaCliente />}>
+            <Route path = "/checkout" element = {<Checkout />}/>
+            <Route path = "/compra-exitosa/:id" element = {<CompraExitosa />}/>
+            <Route path = "/perfil" element = {<Perfil />}/>
+          </Route>
         </Route>
 
         {/* Ruta de inicio de sesión del administrador */}
@@ -51,8 +69,10 @@ function App() {
           <Route index element={<Dashboard />} />
           {/* Ruta explícita /admin/dashboard */}
           <Route path="dashboard" element={<Dashboard />} />
-          {/* Ruta explícita /admin/orden */}
-          <Route path="ordenes" element={<Ordenes />} />
+          {/* Órdenes de venta de la tienda (ADMIN y VENDEDOR) */}
+          <Route path="ordenes" element={<OrdenesVenta />} />
+          {/* Órdenes de reposición de stock (solo ADMIN) */}
+          <Route path="reposiciones" element={<Reposiciones />} />
           <Route path="inventario" element={<Inventario />} />
           <Route path="categorias" element={<Categorias />} />
           {/*  Al entrar a "/admin/usuarios" muestra la página de usuarios */}

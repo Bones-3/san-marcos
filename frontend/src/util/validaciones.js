@@ -89,3 +89,22 @@ export function validarRegistroUsuario(v, esAdmin = false) {
         : '',
   });
 }
+
+/** Datos de envío del checkout (el backend guarda "dirección, comuna, región"). */
+export function validarCheckout(v) {
+  return soloErrores({
+    nombre: !v.nombre.trim()
+      ? 'El nombre es obligatorio.'
+      : v.nombre.length > 150
+        ? 'Máximo 150 caracteres.'
+        : '',
+    correo: validarCorreo(v.correo),
+    region: v.region ? '' : 'Selecciona una región.',
+    comuna: v.comuna ? '' : 'Selecciona una comuna.',
+    direccion: !v.direccion.trim()
+      ? 'La dirección es obligatoria.'
+      : v.direccion.length > 190
+        ? 'Máximo 190 caracteres.'
+        : '',
+  });
+}

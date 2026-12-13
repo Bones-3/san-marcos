@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from 'react-bootstrap/Button';
 import Card from 'react-bootstrap/Card';
-import { formatoCLP } from '../../util/formato';
+import { tieneOferta } from '../../util/formato';
 import { agregarAlCarrito } from '../../util/carrito';
 import { urlImagen } from '../../util/imagenes';
+import PrecioProducto from './PrecioProducto';
 
 export default function ProductoCard({ producto }) {
   const [agregado, setAgregado] = useState(false);
@@ -20,7 +21,12 @@ export default function ProductoCard({ producto }) {
   }
 
   return (
-    <Card className="h-100 shadow-sm">
+    <Card className="h-100 shadow-sm position-relative">
+      {tieneOferta(producto) && (
+        <span className="badge text-bg-danger position-absolute top-0 start-0 m-2" style={{ zIndex: 1 }}>
+          Oferta
+        </span>
+      )}
       <Link to={`/productos/${producto.id}`} className="ratio ratio-4x3">
         <Card.Img variant="top" src={urlImagen(producto.imagen)} alt={producto.nombre} className="object-fit-cover" />
       </Link>
@@ -31,7 +37,9 @@ export default function ProductoCard({ producto }) {
             {producto.nombre}
           </Link>
         </Card.Title>
-        <p className="fw-bold fs-5 mt-auto mb-2">{formatoCLP(producto.precio)}</p>
+        <div className="mt-auto">
+          <PrecioProducto producto={producto} mostrarDescuento={false} />
+        </div>
         <Button variant={agregado ? 'success' : 'primary'} onClick={manejarAgregar} disabled={producto.stock < 1}>
           {producto.stock < 1 ? 'Sin stock' : agregado ? 'Añadido ✓' : 'Añadir al carrito'}
         </Button>

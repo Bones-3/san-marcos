@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Alert from 'react-bootstrap/Alert';
 import Card from 'react-bootstrap/Card';
 import Container from 'react-bootstrap/Container';
@@ -17,6 +17,8 @@ export default function Login() {
   const [errorServidor, setErrorServidor] = useState('');
   const [enviando, setEnviando] = useState(false);
   const navigate = useNavigate();
+  // Si se llegó desde una ruta protegida (ej. /checkout), vuelve a ella después del login.
+  const destino = useLocation().state?.desde?.pathname ?? '/productos';
 
   const actualizar = (campo, valor) => setValores((v) => ({ ...v, [campo]: valor }));
 
@@ -32,7 +34,7 @@ export default function Login() {
     try {
       const respuesta = await iniciarSesion(valores.correo.trim(), valores.clave);
       guardarSesionAdmin(respuesta);
-      navigate('/productos');
+      navigate(destino, { replace: true });
       setUsuario(respuesta.usuario ?? {});
       setValores(INICIAL);
     } catch (err) {

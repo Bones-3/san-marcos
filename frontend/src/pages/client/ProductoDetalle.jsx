@@ -6,8 +6,8 @@ import Col from 'react-bootstrap/Col';
 import Container from 'react-bootstrap/Container';
 import Row from 'react-bootstrap/Row';
 import EstadoCarga from '../../components/common/EstadoCarga';
+import PrecioProducto from '../../components/client/PrecioProducto';
 import { ApiError, obtenerProducto } from '../../util/api';
-import { formatoCLP } from '../../util/formato';
 import { agregarAlCarrito } from '../../util/carrito';
 import { urlImagen } from '../../util/imagenes';
 import { useCargaApi } from '../../util/useCargaApi';
@@ -72,7 +72,7 @@ function DetalleProducto({ id }) {
         <Col md={6}>
           <span className="badge text-bg-secondary mb-2">{producto.categoria}</span>
           <h1 className="h2">{producto.nombre}</h1>
-          <p className="fs-4 fw-bold">{formatoCLP(producto.precio)}</p>
+          <PrecioProducto producto={producto} className="fs-4" />
           <p>{producto.descripcion}</p>
           <p className="text-body-secondary small">
             Código: {producto.codigo} — Stock disponible: {producto.stock}

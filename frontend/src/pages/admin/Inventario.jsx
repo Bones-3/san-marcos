@@ -10,7 +10,7 @@ import {
   listarProductos,
 } from '../../util/api';
 import { esAdmin } from '../../util/auth';
-import { formatoCLP } from '../../util/formato';
+import { formatoCLP, tieneOferta } from '../../util/formato';
 import { urlImagen } from '../../util/imagenes';
 import { useCargaApi } from '../../util/useCargaApi';
 
@@ -19,6 +19,7 @@ const FORMULARIO_VACIO = {
   nombre: '',
   categoria: '',
   precio: '',
+  precioOferta: '',
   stock: '',
   stockCritico: '',
 };
@@ -29,6 +30,13 @@ function validarProducto(datos) {
   if (!String(datos.nombre).trim()) errores.nombre = 'El nombre es obligatorio.';
   if (!datos.categoria) errores.categoria = 'Selecciona una categoría.';
   if (datos.precio === '' || Number(datos.precio) < 0) errores.precio = 'Debe ser 0 o mayor.';
+  if (datos.precioOferta !== '' && datos.precioOferta != null) {
+    const oferta = Number(datos.precioOferta);
+    if (!(oferta > 0)) errores.precioOferta = 'Debe ser mayor a 0.';
+    else if (datos.precio !== '' && oferta >= Number(datos.precio)) {
+      errores.precioOferta = 'Debe ser menor al precio normal.';
+    }
+  }
   if (datos.stock === '' || !Number.isInteger(Number(datos.stock)) || Number(datos.stock) < 0) {
     errores.stock = 'Debe ser un entero 0 o mayor.';
   }
@@ -86,6 +94,7 @@ export default function Inventario() {
       nombre: producto.nombre,
       categoria: producto.categoria,
       precio: producto.precio,
+      precioOferta: producto.precioOferta ?? '',
       stock: producto.stock,
       stockCritico: producto.stockCritico,
     });
@@ -105,6 +114,8 @@ export default function Inventario() {
       nombre: String(formulario.nombre).trim(),
       categoria: formulario.categoria,
       precio: Number(formulario.precio),
+      // Vacío = sin oferta (el PUT reemplaza el producto, así que se envía siempre).
+      precioOferta: formulario.precioOferta === '' ? null : Number(formulario.precioOferta),
       stock: Number(formulario.stock),
       stockCritico: Number(formulario.stockCritico || 0),
       // Al editar se conservan la descripción e imagen actuales.
@@ -226,7 +237,12 @@ export default function Inventario() {
                     <td>{p.codigo}</td>
                     <td>{p.nombre}</td>
                     <td>{p.categoria}</td>
-                    <td>{formatoCLP(p.precio)}</td>
+                    <td>
+                      {formatoCLP(p.precio)}
+                      {tieneOferta(p) && (
+                        <div className="small text-danger">Oferta: {formatoCLP(p.precioOferta)}</div>
+                      )}
+                    </td>
                     <td>
                       <div className="d-flex align-items-center gap-2">
                         {puedeEditar && (
@@ -293,6 +309,7 @@ export default function Inventario() {
                 <tr><th>Código</th><td>{detalle.codigo}</td></tr>
                 <tr><th>Categoría</th><td>{detalle.categoria}</td></tr>
                 <tr><th>Precio</th><td>{formatoCLP(detalle.precio)}</td></tr>
+                <tr><th>Precio oferta</th><td>{tieneOferta(detalle) ? formatoCLP(detalle.precioOferta) : 'Sin oferta'}</td></tr>
                 <tr><th>Stock</th><td>{detalle.stock}</td></tr>
                 <tr><th>Stock crítico</th><td>{detalle.stockCritico}</td></tr>
               </tbody>
@@ -332,13 +349,23 @@ export default function Inventario() {
               <Form.Control.Feedback type="invalid">{errores.categoria}</Form.Control.Feedback>
             </Form.Group>
             <Row>
-              <Col>
+              <Col sm={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Precio</Form.Label>
-                  <Form.Control type="number" name="precio" value={formulario.precio} onChange={actualizarCampo} isInvalid={!!errores.precio} />
+                  <Form.Label htmlFor="precio">Precio</Form.Label>
+                  <Form.Control id="precio" type="number" name="precio" value={formulario.precio} onChange={actualizarCampo} isInvalid={!!errores.precio} />
                   <Form.Control.Feedback type="invalid">{errores.precio}</Form.Control.Feedback>
                 </Form.Group>
               </Col>
+              <Col sm={6}>
+                <Form.Group className="mb-3">
+                  <Form.Label htmlFor="precioOferta">Precio oferta (opcional)</Form.Label>
+                  <Form.Control id="precioOferta" type="number" min="1" name="precioOferta" placeholder="Sin oferta"
+                    value={formulario.precioOferta} onChange={actualizarCampo} isInvalid={!!errores.precioOferta} />
+                  <Form.Control.Feedback type="invalid">{errores.precioOferta}</Form.Control.Feedback>
+                </Form.Group>
+              </Col>
+            </Row>
+            <Row>
               <Col>
                 <Form.Group className="mb-3">
                   <Form.Label>Stock</Form.Label>

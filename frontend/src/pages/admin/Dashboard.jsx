@@ -41,7 +41,7 @@ export default function Dashboard() {
     { titulo: 'Productos', valor: resumen.productos, link: '/admin/inventario', tono: '' },
     { titulo: 'Usuarios', valor: usuarios, link: '/admin/usuarios', tono: 'admin-kpi--info' },
     { titulo: 'Stock crítico', valor: resumen.stockCritico, link: '/admin/inventario', tono: 'admin-kpi--danger' },
-    { titulo: 'Órdenes pendientes', valor: resumen.ordenesPendientes, link: '/admin/ordenes', tono: 'admin-kpi--warn' },
+    { titulo: 'Órdenes pendientes', valor: resumen.ordenesPendientes, link: '/admin/reposiciones', tono: 'admin-kpi--warn' },
   ];
 
   return (
@@ -86,7 +86,7 @@ export default function Dashboard() {
                   <td>{p.nombre}</td>
                   <td><Badge bg="danger">{p.stock}</Badge></td>
                   <td>{p.stockCritico}</td>
-                  <td><Link to="/admin/ordenes">Solicitar reposición</Link></td>
+                  <td><Link to="/admin/reposiciones">Solicitar reposición</Link></td>
                 </tr>
               ))}
             </tbody>

@@ -1,7 +1,9 @@
-import { useState } from 'react';
-import { Table, Button, Form, Alert, Badge } from 'react-bootstrap';
+import { useCallback, useState } from 'react';
+import { Table, Button, Form, Alert, Badge, Modal } from 'react-bootstrap';
+import DatosUsuario from '../../components/common/DatosUsuario';
 import EstadoCarga from '../../components/common/EstadoCarga';
-import { eliminarUsuario, listarUsuarios } from '../../util/api';
+import HistorialCompras from '../../components/common/HistorialCompras';
+import { eliminarUsuario, listarOrdenesUsuario, listarUsuarios } from '../../util/api';
 import { obtenerSesionAdmin } from '../../util/auth';
 import { useCargaApi } from '../../util/useCargaApi';
 
@@ -14,6 +16,7 @@ export default function Usuarios() {
   const [busqueda, setBusqueda] = useState('');
   const [errorAccion, setErrorAccion] = useState('');
   const [ocupadoId, setOcupadoId] = useState(null);
+  const [perfil, setPerfil] = useState(null);
 
   const usuarios = datos ?? [];
 
@@ -92,11 +95,16 @@ export default function Usuarios() {
                   </td>
                   {esAdmin && (
                     <td>
-                      {u.estadoUsuario && (
-                        <Button variant="danger" size="sm" onClick={() => eliminar(u)} disabled={ocupadoId === u.id}>
-                          Eliminar
+                      <div className="d-flex gap-2">
+                        <Button variant="outline-secondary" size="sm" onClick={() => setPerfil(u)}>
+                          Ver perfil
                         </Button>
-                      )}
+                        {u.estadoUsuario && (
+                          <Button variant="danger" size="sm" onClick={() => eliminar(u)} disabled={ocupadoId === u.id}>
+                            Eliminar
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -106,6 +114,36 @@ export default function Usuarios() {
           </div>
         </>
       ))}
+
+      <Modal show={!!perfil} onHide={() => setPerfil(null)} size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>Perfil de {perfil ? `${perfil.nombre ?? ''} ${perfil.apellidos ?? ''}`.trim() || perfil.correo : ''}</Modal.Title>
+        </Modal.Header>
+        {/* La key reinicia la carga al abrir otro usuario. */}
+        <Modal.Body>{perfil && <PerfilUsuario key={perfil.id} usuario={perfil} />}</Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setPerfil(null)}>Cerrar</Button>
+        </Modal.Footer>
+      </Modal>
     </div>
+  );
+}
+
+/** Datos del usuario y su historial de compras (GET /ordenes-venta/usuario/{id}). */
+function PerfilUsuario({ usuario }) {
+  const cargar = useCallback(() => listarOrdenesUsuario(usuario.id), [usuario.id]);
+  const { datos: ordenes, cargando, error, recargar } = useCargaApi(cargar);
+
+  return (
+    <>
+      <div className="mb-4">
+        <DatosUsuario usuario={usuario} titulo="Datos" />
+      </div>
+      <h2 className="h5 mb-3">Historial de compras</h2>
+      <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} texto="Cargando compras..." />
+      {!cargando && !error && (
+        <HistorialCompras ordenes={ordenes} vacio={<p className="admin-empty">Este usuario aún no tiene compras.</p>} />
+      )}
+    </>
   );
 }

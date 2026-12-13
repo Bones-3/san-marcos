@@ -12,7 +12,8 @@ const ETIQUETA_ROL = { ADMIN: "Administrador", VENDEDOR: "Vendedor" };
 
 const NAV_ITEMS = [
   { to: "/admin", end: true, label: "Dashboard", icon: DashboardIcon },
-  { to: "/admin/ordenes", label: "Órdenes", icon: OrdenesIcon },
+  { to: "/admin/ordenes", label: "Órdenes de venta", icon: OrdenesIcon },
+  { to: "/admin/reposiciones", label: "Reposiciones", icon: OrdenesIcon },
   { to: "/admin/inventario", label: "Inventario", icon: ProductosIcon },
   { to: "/admin/categorias", label: "Categorías", icon: CategoriasIcon },
   { to: "/admin/usuarios", label: "Usuarios", icon: UsuariosIcon },
@@ -24,7 +25,7 @@ export const AdminSidebar = () => {
     const sesion = obtenerSesionAdmin();
     const nombre = [sesion?.usuario?.nombre, sesion?.usuario?.apellidos].filter(Boolean).join(" ") || sesion?.usuario?.correo || "Admin User";
     const rol = ETIQUETA_ROL[sesion?.rol] ?? "Administrador";
-    // El VENDEDOR solo ve Inventario y Órdenes.
+    // El VENDEDOR solo ve Inventario y Órdenes de venta.
     const itemsVisibles = NAV_ITEMS.filter((item) => puedeVerRuta(sesion?.rol, item.to));
     const inicio = itemsVisibles[0]?.to ?? "/admin";
 
